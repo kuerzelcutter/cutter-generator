@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
   <meta charset="UTF-8" />
-  <title>Cutter-Sanborn Kürzel Generator (Mehrfach-Eingabe & Kopieren)</title>
+  <title>Cutter-Sanborn Kürzel Generator</title>
   <link rel="stylesheet" href="css/bootstrap.min.css" />
   <style>
     body { margin-top: 2em; }
@@ -17,7 +17,6 @@
       margin-bottom: 0.5rem;
       max-width: 360px;
     }
-    /* .status-message entfernt */
   </style>
 </head>
 <body>
@@ -39,14 +38,14 @@
             <button type="button" class="btn btn-outline-secondary btn-sm" id="clearBtn" onclick="clearAll()">Alles löschen</button>
           </div>
         </form>
-        <!-- Statusmeldung entfernt -->
+        
         <div class="row g-4">
           <div class="col-lg-7 col-md-12">
             <div id="results"></div>
           </div>
           <div class="col-lg-5 col-md-12">
             <div id="cutterCopyBlock" style="display:none;">
-              <label for="cutterListArea" class="form-label fw-bold">Alle Cutter-Kürzel (zum Kopieren oder Ausschneiden):</label>
+              <label for="cutterListArea" class="form-label fw-bold">Alle Cutter-Kürzel (zum Kopieren):</label>
               <textarea class="form-control mb-2" id="cutterListArea"></textarea>
               <button type="button" class="btn btn-primary btn-sm mb-2" id="copyBtn" onclick="copyCutterList()">Alle Cutter-Kürzel kopieren</button>
               <span id="copyStatus" class="text-success"></span>
@@ -54,27 +53,24 @@
           </div>
         </div>
       </div>
-      <div class="d-none d-lg-block col-lg-6"></div>
     </div>
   </div>
+
   <script src="js/bootstrap.bundle.min.js"></script>
   <script>
     let cutterList = [];
-    const jsonUrl = "cutter.json"; // Datei muss im gleichen Verzeichnis liegen
+    const jsonUrl = "cutter.json";
 
     fetch(jsonUrl)
       .then(response => {
-        if (!response.ok) throw new Error("Netzwerkfehler: " + response.status + " " + response.statusText);
+        if (!response.ok) throw new Error("Netzwerkfehler: " + response.status);
         return response.json();
       })
       .then(data => {
         cutterList = data;
-        // Statusmeldung entfernt
       })
       .catch(err => {
-        cutterList = [];
         console.error(err);
-        // Statusmeldung entfernt
       });
 
     document.getElementById("namesInput").addEventListener("keydown", function (event) {
@@ -84,27 +80,30 @@
       }
     });
 
-function replaceUmlauts(text) {
-  return text
-    .replace(/ħ/g, "h")
-    .replace(/Ħ/g, "H")
-    .replace(/ä/g, "ae")
-    .replace(/ö/g, "oe")
-    .replace(/ü/g, "ue")
-    .replace(/ß/g, "ss")
-    .replace(/Ä/g, "Ae")
-    .replace(/Ö/g, "Oe")
-    .replace(/Ü/g, "Ue")
-    .replace(/ø/g, "o")
-    .replace(/Ø/g, "O")
-    .replace(/å/g, "aa")
-    .replace(/Å/g, "Aa")
-    .replace(/æ/g, "ae")
-    .replace(/Æ/g, "Ae");
-}
-
+    // GEÄNDERTE FUNKTION: Jetzt mit expliziter Unterstützung für Ł und ł
+    function replaceUmlauts(text) {
+      return text
+        .replace(/ł/g, "l")
+        .replace(/Ł/g, "L")
+        .replace(/ħ/g, "h")
+        .replace(/Ħ/g, "H")
+        .replace(/ä/g, "ae")
+        .replace(/ö/g, "oe")
+        .replace(/ü/g, "ue")
+        .replace(/ß/g, "ss")
+        .replace(/Ä/g, "Ae")
+        .replace(/Ö/g, "Oe")
+        .replace(/Ü/g, "Ue")
+        .replace(/ø/g, "o")
+        .replace(/Ø/g, "O")
+        .replace(/å/g, "aa")
+        .replace(/Å/g, "Aa")
+        .replace(/æ/g, "ae")
+        .replace(/Æ/g, "Ae");
+    }
 
     function removeDiacritics(str) {
+      // Normalisierung entfernt Akzente wie in "é" -> "e"
       return str.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     }
 
@@ -113,33 +112,38 @@ function replaceUmlauts(text) {
       const outputDiv = document.getElementById("results");
       const cutterArea = document.getElementById("cutterListArea");
       const copyBlock = document.getElementById("cutterCopyBlock");
+      
       outputDiv.innerHTML = "";
       cutterArea.value = "";
       copyBlock.style.display = "none";
+      
       if (!input) return;
       if (!cutterList.length) {
-        outputDiv.innerHTML =
-          '<div class="alert alert-warning">Cutter-Liste nicht geladen!</div>';
+        outputDiv.innerHTML = '<div class="alert alert-warning">Cutter-Liste nicht geladen!</div>';
         return;
       }
 
-      const lines = input
-        .split(/\r?\n/)
-        .map((line) => line.trim())
-        .filter((line) => line.length > 0);
+      const lines = input.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
       let resultRows = [];
       let cutterErgebnisse = [];
+
       for (const line of lines) {
         const cleanLine = line.replace(/^!+/, "").trim();
         const parts = cleanLine.split(/\s+/);
         const nachname = parts[0];
         const vorname = parts.length > 1 ? parts.slice(1).join(" ") : "";
-        const nachnameClean = removeDiacritics(replaceUmlauts(nachname)).replace(/[^a-zA-Z]/g, "").toLowerCase();
+        
+        // Zuerst Ł ersetzen, dann Diakritika entfernen, dann alles außer A-Z löschen
+        const nachnameClean = removeDiacritics(replaceUmlauts(nachname))
+                               .replace(/[^a-zA-Z]/g, "")
+                               .toLowerCase();
+                               
         const vornameInit = vorname ? removeDiacritics(replaceUmlauts(vorname)).toLowerCase().charAt(0) : "";
         const suchbegriff = vornameInit ? nachnameClean + "," + vornameInit + "." : nachnameClean;
 
         let found = cutterList.find((entry) => entry.kuerzel === suchbegriff);
         let cutterErgebnis = "";
+
         if (found) {
           cutterErgebnis = nachnameClean.charAt(0).toUpperCase() + found.nummer;
         } else {
@@ -152,51 +156,37 @@ function replaceUmlauts(text) {
             }
           }
           if (maxEntry) {
+            // Wichtig: Wir nehmen den ersten Buchstaben des bereinigten Nachnamens als Präfix
             cutterErgebnis = nachnameClean.charAt(0).toUpperCase() + maxEntry.nummer;
           } else {
             cutterErgebnis = "Kein Kürzel gefunden!";
           }
         }
+        
         resultRows.push(`<tr><td>${line}</td><td>${cutterErgebnis}</td></tr>`);
         cutterErgebnisse.push(cutterErgebnis);
       }
+
       outputDiv.innerHTML = `
         <div class="table-responsive">
           <table class="table table-bordered table-striped align-middle">
             <thead class="table-light">
-              <tr>
-                <th>Name</th>
-                <th>Cutter-Kürzel</th>
-              </tr>
+              <tr><th>Name</th><th>Cutter-Kürzel</th></tr>
             </thead>
-            <tbody>
-              ${resultRows.join("")}
-            </tbody>
+            <tbody>${resultRows.join("")}</tbody>
           </table>
         </div>`;
 
       cutterArea.value = cutterErgebnisse.join("\n");
       copyBlock.style.display = "block";
-      document.getElementById("copyStatus").textContent = "";
     }
-
-    document.getElementById("cutterListArea").addEventListener("cut", function (e) {
-      setTimeout(() => {
-        const cutterArea = document.getElementById("cutterListArea");
-        const remaining = cutterArea.value.split("\n").filter((line) => line.trim() !== "");
-        cutterArea.value = remaining.join("\n");
-      }, 0);
-    });
 
     function copyCutterList() {
       const cutterArea = document.getElementById("cutterListArea");
       cutterArea.select();
-      cutterArea.setSelectionRange(0, 99999);
       document.execCommand("copy");
       document.getElementById("copyStatus").textContent = "Kopiert!";
-      setTimeout(() => {
-        document.getElementById("copyStatus").textContent = "";
-      }, 1200);
+      setTimeout(() => { document.getElementById("copyStatus").textContent = ""; }, 1200);
     }
 
     function clearAll() {
@@ -204,18 +194,14 @@ function replaceUmlauts(text) {
       document.getElementById("results").innerHTML = "";
       document.getElementById("cutterListArea").value = "";
       document.getElementById("cutterCopyBlock").style.display = "none";
-      document.getElementById("copyStatus").textContent = "";
     }
 
     document.addEventListener("keydown", function (event) {
       if (event.ctrlKey && event.key === "Backspace") {
         event.preventDefault();
-        document.getElementById("clearBtn").click();
+        clearAll();
       }
     });
   </script>
 </body>
 </html>
-
-
-
