@@ -36,6 +36,7 @@
           <div class="mb-3">
             <button type="button" class="btn btn-success btn-sm me-2" onclick="generateCutterList()">Kürzel generieren</button>
             <button type="button" class="btn btn-outline-secondary btn-sm" id="clearBtn" onclick="clearAll()">Alles löschen</button>
+            <button type="button" class="btn btn-info btn-sm" onclick="testUnicodeInput()">Unicode Test</button>
           </div>
         </form>
         
@@ -71,7 +72,7 @@
         console.log("Cutter-Liste geladen:", cutterList.length, "Einträge");
       })
       .catch(err => {
-        console.error(err);
+        console.error("cutter.json Fehler:", err);
       });
 
     document.getElementById("namesInput").addEventListener("keydown", function (event) {
@@ -81,24 +82,51 @@
       }
     });
 
-    // KORRIGIERT: Vereinheitlichte Unicode-Behandlung (Þ/þ → "th" klein)
     function replaceUmlauts(text) {
-      return text
-        .replace(/[łŁ]/g, "l")
-        .replace(/[\u0127\u0126]/g, "h")  // ħ/Ħ
-        .replace(/[\u00FE\u00FE]/g, "th") // þ/Þ → "th" (EINMAL, klein!)
-        .replace(/[\u00F0\u00D0]/g, "d")  // ð/Ð → "d"
-        .replace(/[\u00E4\u00C4]/g, "ae")
-        .replace(/[\u00F6\u00D6]/g, "oe")
-        .replace(/[\u00FC\u00DC]/g, "ue")
-        .replace(/ß/g, "ss")
-        .replace(/[\u00F8\u00D8]/g, "o")
-        .replace(/[\u00E5\u00C5]/g, "aa")
-        .replace(/[\u00E6\u00C6]/g, "ae");
+      const mapping = {
+        '\u00DE': 'th',  // Þ
+        '\u00FE': 'th',  // þ
+        '\u00F0': 'd',   // ð
+        '\u00D0': 'D',   // Ð
+        '\u0142': 'l',   // ł
+        '\u0141': 'L',   // Ł
+        '\u0127': 'h',   // ħ
+        '\u0126': 'H',   // Ħ
+        '\u00E4': 'ae', '\u00C4': 'Ae',
+        '\u00F6': 'oe', '\u00D6': 'Oe',
+        '\u00FC': 'ue', '\u00DC': 'Ue',
+        '\u00DF': 'ss',  // ß
+        '\u00F8': 'o',  '\u00D8': 'O',
+        '\u00E5': 'aa', '\u00C5': 'Aa',
+        '\u00E6': 'ae', '\u00C6': 'Ae'
+      };
+      
+      let result = text;
+      for (let [key, value] of Object.entries(mapping)) {
+        result = result.replace(new RegExp(key, 'g'), value);
+      }
+      return result;
     }
 
     function removeDiacritics(str) {
       return str.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    }
+
+    function testUnicodeInput() {
+      const input = document.getElementById("namesInput").value.split('\n')[0];
+      if (!input) {
+        alert("Bitte Namen eingeben!");
+        return;
+      }
+      const parts = input.trim().split(/\s+/);
+      const nachname = parts[0];
+      
+      console.log("=== UNICODE DEBUG ===");
+      console.log("1. Original:", nachname);
+      console.log("2. Char-Codes:", [...nachname].map(c => ({char: c, code: c.charCodeAt(0)})));
+      console.log("3. replaceUmlauts:", replaceUmlauts(nachname));
+      console.log("4. removeDiacritics:", removeDiacritics(replaceUmlauts(nachname)));
+      console.log("5. Final clean:", removeDiacritics(replaceUmlauts(nachname)).replace(/[^a-zA-Z]/g, "").toLowerCase());
     }
 
     function generateCutterList() {
@@ -127,36 +155,31 @@
         const nachname = parts[0];
         const vorname = parts.length > 1 ? parts.slice(1).join(" ") : "";
         
-        // KORRIGIERT: Reihenfolge und Unicode-Handling
         const nachnameClean = removeDiacritics(replaceUmlauts(nachname))
                                .replace(/[^a-zA-Z]/g, "")
                                .toLowerCase();
-                               
-        const vornameInit = vorname ? removeDiacritics(replaceUmlauts(vorname)).toLowerCase().charAt(0) : "";
         
-        // KORRIGIERT: Mehrstufige Suche - 1. Nur Nachname, 2. Mit Initiale
-        let suchbegriff1 = nachnameClean;  // z.B. "thr"
-        let suchbegriff2 = vornameInit ? nachnameClean + "," + vornameInit + "." : "";  // z.B. "thr,e."
-        let suchbegriff3 = vornameInit ? nachnameClean + "," : "";  // z.B. "thr,"
+        const vornameInit = vorname ? 
+          removeDiacritics(replaceUmlauts(vorname)).toLowerCase().charAt(0) : "";
+        
+        let suchbegriff1 = nachnameClean;
+        let suchbegriff2 = vornameInit ? nachnameClean + "," : "";
+        let suchbegriff3 = vornameInit ? nachnameClean + "," + vornameInit + "." : "";
 
         let found = null;
         
-        // Priorität 1: Exakter Nachname-Match
-        found = cutterList.find((entry) => entry.kuerzel === suchbegriff1);
-        if (!found && suchbegriff3) {
-          // Priorität 2: Nachname + Komma
-          found = cutterList.find((entry) => entry.kuerzel === suchbegriff3);
-        }
+        found = cutterList.find(e => e.kuerzel === suchbegriff1);
         if (!found && suchbegriff2) {
-          // Priorität 3: Vollständig mit Initiale
-          found = cutterList.find((entry) => entry.kuerzel === suchbegriff2);
+          found = cutterList.find(e => e.kuerzel === suchbegriff2);
+        }
+        if (!found && suchbegriff3) {
+          found = cutterList.find(e => e.kuerzel === suchbegriff3);
         }
 
         let cutterErgebnis = "";
         if (found) {
           cutterErgebnis = nachnameClean.charAt(0).toUpperCase() + found.nummer;
         } else {
-          // Fallback: Nächster kleineren Eintrag
           let maxEntry = null;
           for (let entry of cutterList) {
             if (entry.kuerzel && entry.kuerzel <= suchbegriff1) {
@@ -168,14 +191,13 @@
           if (maxEntry) {
             cutterErgebnis = nachnameClean.charAt(0).toUpperCase() + maxEntry.nummer;
           } else {
-            cutterErgebnis = "Kein Kürzel gefunden!";
+            cutterErgebnis = "Kein Kürzel";
           }
         }
         
-        // DEBUG-Ausgabe (kann später entfernt werden)
-        console.log(`"${line}" → nachnameClean="${nachnameClean}", suchbegriffe=["${suchbegriff1}","${suchbegriff3}","${suchbegriff2}"] → ${cutterErgebnis}`);
+        console.log(`"${line}" → "${nachnameClean}" → "${[suchbegriff1, suchbegriff2, suchbegriff3].filter(Boolean).join(' | ')}" → ${cutterErgebnis}`);
         
-        resultRows.push(`<tr><td>${line}</td><td>${cutterErgebnis}</td></tr>`);
+        resultRows.push(`<tr><td>${line}</td><td><strong>${cutterErgebnis}</strong></td></tr>`);
         cutterErgebnisse.push(cutterErgebnis);
       }
 
