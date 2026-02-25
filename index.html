@@ -36,7 +36,6 @@
           <div class="mb-3">
             <button type="button" class="btn btn-success btn-sm me-2" onclick="generateCutterList()">Kürzel generieren</button>
             <button type="button" class="btn btn-outline-secondary btn-sm" id="clearBtn" onclick="clearAll()">Alles löschen</button>
-            <button type="button" class="btn btn-info btn-sm" onclick="testUnicodeInput()">Unicode Test</button>
           </div>
         </form>
         
@@ -110,23 +109,6 @@
 
     function removeDiacritics(str) {
       return str.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-    }
-
-    function testUnicodeInput() {
-      const input = document.getElementById("namesInput").value.split('\n')[0];
-      if (!input) {
-        alert("Bitte Namen eingeben!");
-        return;
-      }
-      const parts = input.trim().split(/\s+/);
-      const nachname = parts[0];
-      
-      console.log("=== UNICODE DEBUG ===");
-      console.log("1. Original:", nachname);
-      console.log("2. Char-Codes:", [...nachname].map(c => ({char: c, code: c.charCodeAt(0)})));
-      console.log("3. replaceUmlauts:", replaceUmlauts(nachname));
-      console.log("4. removeDiacritics:", removeDiacritics(replaceUmlauts(nachname)));
-      console.log("5. Final clean:", removeDiacritics(replaceUmlauts(nachname)).replace(/[^a-zA-Z]/g, "").toLowerCase());
     }
 
     function generateCutterList() {
