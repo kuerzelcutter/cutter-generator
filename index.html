@@ -68,6 +68,7 @@
       })
       .then(data => {
         cutterList = data;
+        console.log("Cutter-Liste geladen:", cutterList.length, "Einträge");
       })
       .catch(err => {
         console.error(err);
@@ -80,34 +81,23 @@
       }
     });
 
-    // GEÄNDERTE FUNKTION: Jetzt mit expliziter Unterstützung für Ł und ł
+    // KORRIGIERT: Vereinheitlichte Unicode-Behandlung (Þ/þ → "th" klein)
     function replaceUmlauts(text) {
       return text
-        .replace(/ł/g, "l")
-        .replace(/Ł/g, "L")
-        .replace(/ħ/g, "h")
-        .replace(/Ħ/g, "H")
-        .replace(/þ/g, "th") 
-        .replace(/Þ/g, "Th") 
-        .replace(/ð/g, "d")  
-        .replace(/Ð/g, "D")  
-        .replace(/ä/g, "ae")
-        .replace(/ö/g, "oe")
-        .replace(/ü/g, "ue")
+        .replace(/[łŁ]/g, "l")
+        .replace(/[\u0127\u0126]/g, "h")  // ħ/Ħ
+        .replace(/[\u00FE\u00FE]/g, "th") // þ/Þ → "th" (EINMAL, klein!)
+        .replace(/[\u00F0\u00D0]/g, "d")  // ð/Ð → "d"
+        .replace(/[\u00E4\u00C4]/g, "ae")
+        .replace(/[\u00F6\u00D6]/g, "oe")
+        .replace(/[\u00FC\u00DC]/g, "ue")
         .replace(/ß/g, "ss")
-        .replace(/Ä/g, "Ae")
-        .replace(/Ö/g, "Oe")
-        .replace(/Ü/g, "Ue")
-        .replace(/ø/g, "o")
-        .replace(/Ø/g, "O")
-        .replace(/å/g, "aa")
-        .replace(/Å/g, "Aa")
-        .replace(/æ/g, "ae")
-        .replace(/Æ/g, "Ae");
+        .replace(/[\u00F8\u00D8]/g, "o")
+        .replace(/[\u00E5\u00C5]/g, "aa")
+        .replace(/[\u00E6\u00C6]/g, "ae");
     }
 
     function removeDiacritics(str) {
-      // Normalisierung entfernt Akzente wie in "é" -> "e"
       return str.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     }
 
@@ -137,35 +127,53 @@
         const nachname = parts[0];
         const vorname = parts.length > 1 ? parts.slice(1).join(" ") : "";
         
-        // Zuerst Ł ersetzen, dann Diakritika entfernen, dann alles außer A-Z löschen
+        // KORRIGIERT: Reihenfolge und Unicode-Handling
         const nachnameClean = removeDiacritics(replaceUmlauts(nachname))
                                .replace(/[^a-zA-Z]/g, "")
                                .toLowerCase();
                                
         const vornameInit = vorname ? removeDiacritics(replaceUmlauts(vorname)).toLowerCase().charAt(0) : "";
-        const suchbegriff = vornameInit ? nachnameClean + "," + vornameInit + "." : nachnameClean;
+        
+        // KORRIGIERT: Mehrstufige Suche - 1. Nur Nachname, 2. Mit Initiale
+        let suchbegriff1 = nachnameClean;  // z.B. "thr"
+        let suchbegriff2 = vornameInit ? nachnameClean + "," + vornameInit + "." : "";  // z.B. "thr,e."
+        let suchbegriff3 = vornameInit ? nachnameClean + "," : "";  // z.B. "thr,"
 
-        let found = cutterList.find((entry) => entry.kuerzel === suchbegriff);
+        let found = null;
+        
+        // Priorität 1: Exakter Nachname-Match
+        found = cutterList.find((entry) => entry.kuerzel === suchbegriff1);
+        if (!found && suchbegriff3) {
+          // Priorität 2: Nachname + Komma
+          found = cutterList.find((entry) => entry.kuerzel === suchbegriff3);
+        }
+        if (!found && suchbegriff2) {
+          // Priorität 3: Vollständig mit Initiale
+          found = cutterList.find((entry) => entry.kuerzel === suchbegriff2);
+        }
+
         let cutterErgebnis = "";
-
         if (found) {
           cutterErgebnis = nachnameClean.charAt(0).toUpperCase() + found.nummer;
         } else {
+          // Fallback: Nächster kleineren Eintrag
           let maxEntry = null;
           for (let entry of cutterList) {
-            if (entry.kuerzel && entry.kuerzel <= suchbegriff) {
+            if (entry.kuerzel && entry.kuerzel <= suchbegriff1) {
               if (!maxEntry || entry.kuerzel > maxEntry.kuerzel) {
                 maxEntry = entry;
               }
             }
           }
           if (maxEntry) {
-            // Wichtig: Wir nehmen den ersten Buchstaben des bereinigten Nachnamens als Präfix
             cutterErgebnis = nachnameClean.charAt(0).toUpperCase() + maxEntry.nummer;
           } else {
             cutterErgebnis = "Kein Kürzel gefunden!";
           }
         }
+        
+        // DEBUG-Ausgabe (kann später entfernt werden)
+        console.log(`"${line}" → nachnameClean="${nachnameClean}", suchbegriffe=["${suchbegriff1}","${suchbegriff3}","${suchbegriff2}"] → ${cutterErgebnis}`);
         
         resultRows.push(`<tr><td>${line}</td><td>${cutterErgebnis}</td></tr>`);
         cutterErgebnisse.push(cutterErgebnis);
@@ -209,4 +217,3 @@
   </script>
 </body>
 </html>
-
