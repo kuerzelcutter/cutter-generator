@@ -150,6 +150,7 @@
 
         let found = null;
         
+        // 1. Exakte Suche nach den Begriffen
         found = cutterList.find(e => e.kuerzel === suchbegriff1);
         if (!found && suchbegriff2) {
           found = cutterList.find(e => e.kuerzel === suchbegriff2);
@@ -160,34 +161,29 @@
 
         let cutterErgebnis = "";
         if (found) {
+          // Bei exaktem Treffer: Nimm den Anfangsbuchstaben des JSON-Kürzels + Nummer
           cutterErgebnis = found.kuerzel.charAt(0).toUpperCase() + found.nummer;
         } else {
-          // Wir suchen den *letzten* Eintrag in der gesamten Liste, der kleiner oder gleich dem Suchbegriff ist.
+          // 2. Intervall-Suche: Finde den *letzten* Eintrag in der Tabelle, der kleiner ist als der Suchbegriff
           let bestEntry = null;
           for (let entry of cutterList) {
-            if (entry.kuerzel && entry.kuerzel <= suchbegriff1) {
-              if (!bestEntry || entry.kuerzel > bestEntry.kuerzel) {
-                bestEntry = entry;
-              }
+            if (entry.kuerzel && entry.kuerzel < suchbegriff1) {
+              bestEntry = entry; // Merken, solange er kleiner ist
             } else {
-              break; 
+              break; // Sobald ein Tabellen-Eintrag größer oder gleich ist, stoppen wir
             }
           }
           
-          // Falls kein kleinerer Eintrag gefunden wurde (weil der Name lexikografisch ganz am Anfang steht),
-          // nehmen wir den allerersten Eintrag der Gesamttabelle als Fallback.
-          if (!bestEntry && cutterList.length > 0) {
-            bestEntry = cutterList[0];
-          }
-
           if (bestEntry) {
+            // Hier passiert die Magie: Wir nehmen den Buchstaben des *gefundenen* Vorgängers (z.B. 'dz' -> 'D') + Nummer ('999')
             cutterErgebnis = bestEntry.kuerzel.charAt(0).toUpperCase() + bestEntry.nummer;
           } else {
-            cutterErgebnis = "Kein Kürzel";
+            // Falls der Name lexikografisch noch vor dem allerersten Eintrag der Tabelle liegt
+            cutterErgebnis = cutterList.length > 0 ? cutterList[0].kuerzel.charAt(0).toUpperCase() + cutterList[0].nummer : "Kein Kürzel";
           }
         }
         
-        console.log(`"${line}" → "${nachnameClean}" → "${[suchbegriff1, suchbegriff2, suchbegriff3].filter(Boolean).join(' | ')}" → ${cutterErgebnis}`);
+        console.log(`"${line}" → "${nachnameClean}" → "${suchbegriff1}" → ${cutterErgebnis}`);
         
         resultRows.push(`<tr><td>${line}</td><td><strong>${cutterErgebnis}</strong></td></tr>`);
         cutterErgebnisse.push(cutterErgebnis);
