@@ -161,25 +161,21 @@
 
         let cutterErgebnis = "";
         if (found) {
-          // Exakter Treffer: Buchstabe des Eintrags + Nummer
           cutterErgebnis = found.kuerzel.charAt(0).toUpperCase() + found.nummer;
         } else {
-          // 2. Tabellen-Intervall-Suche über die GESAMTE Liste:
-          // Finde den größten Tabellen-Eintrag, der alphabetisch kleiner oder gleich dem Suchbegriff ist.
+          // 2. Tabellen-Intervall-Suche über die GESAMTE Liste
           let bestEntry = null;
           for (let entry of cutterList) {
             if (entry.kuerzel && entry.kuerzel <= suchbegriff1) {
               bestEntry = entry;
             } else {
-              break; // Da die JSON sortiert ist, können wir abbrechen, sobald ein Kürzel größer wird
+              break; 
             }
           }
           
           if (bestEntry) {
-            // Wir verwenden den Anfangsbuchstaben des *gefundenen* Tabelleneintrags (z.B. "quo" -> 'Q') + Nummer
             cutterErgebnis = bestEntry.kuerzel.charAt(0).toUpperCase() + bestEntry.nummer;
           } else {
-            // Fallstrick, falls der Name vor dem allerersten Eintrag der Tabelle liegt
             cutterErgebnis = cutterList.length > 0 ? cutterList[0].kuerzel.charAt(0).toUpperCase() + cutterList[0].nummer : "Kein Kürzel";
           }
         }
@@ -219,7 +215,8 @@
       document.getElementById("cutterCopyBlock").style.display = "none";
     }
 
-    function document.addEventListener("keydown", function (event) {
+    // Korrigierter EventListener für Strg + Backspace
+    document.addEventListener("keydown", function (event) {
       if (event.ctrlKey && event.key === "Backspace") {
         event.preventDefault();
         clearAll();
