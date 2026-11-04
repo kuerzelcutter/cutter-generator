@@ -162,16 +162,18 @@
         if (found) {
           cutterErgebnis = nachnameClean.charAt(0).toUpperCase() + found.nummer;
         } else {
-          let maxEntry = null;
+          // Korrigierte Fallback-Suche mit sauberem Stopp-Mechanismus
+          let bestEntry = null;
           for (let entry of cutterList) {
-            if (entry.kuerzel && entry.kuerzel <= suchbegriff1) {
-              if (!maxEntry || entry.kuerzel > maxEntry.kuerzel) {
-                maxEntry = entry;
-              }
+            if (entry.kuerzel && entry.kuerzel < suchbegriff1) {
+              bestEntry = entry;
+            } else {
+              break; // Stoppen, sobald das Kürzel größer oder gleich dem Suchbegriff ist
             }
           }
-          if (maxEntry) {
-            cutterErgebnis = nachnameClean.charAt(0).toUpperCase() + maxEntry.nummer;
+          
+          if (bestEntry) {
+            cutterErgebnis = nachnameClean.charAt(0).toUpperCase() + bestEntry.nummer;
           } else {
             cutterErgebnis = "Kein Kürzel";
           }
