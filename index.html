@@ -160,10 +160,9 @@
 
         let cutterErgebnis = "";
         if (found) {
-          // Exakter Treffer: Nimm den Buchstaben des JSON-Kürzels
           cutterErgebnis = found.kuerzel.charAt(0).toUpperCase() + found.nummer;
         } else {
-          // Fallback-Suche: Finde den größten Eintrag in der gesamten Liste, der <= dem Suchbegriff ist
+          // Wir suchen den *letzten* Eintrag in der gesamten Liste, der kleiner oder gleich dem Suchbegriff ist.
           let bestEntry = null;
           for (let entry of cutterList) {
             if (entry.kuerzel && entry.kuerzel <= suchbegriff1) {
@@ -171,16 +170,20 @@
                 bestEntry = entry;
               }
             } else {
-              break; // Stoppen, sobald das JSON-Kürzel größer als der Suchbegriff wird
+              break; 
             }
           }
           
+          // Falls kein kleinerer Eintrag gefunden wurde (weil der Name lexikografisch ganz am Anfang steht),
+          // nehmen wir den allerersten Eintrag der Gesamttabelle als Fallback.
+          if (!bestEntry && cutterList.length > 0) {
+            bestEntry = cutterList[0];
+          }
+
           if (bestEntry) {
-            // Nimm den korrekten Anfangsbuchstaben des gefundenen Tabelleneintrags (z.B. 'q' aus 'quo') + Nummer
             cutterErgebnis = bestEntry.kuerzel.charAt(0).toUpperCase() + bestEntry.nummer;
           } else {
-            // Falls der Name lexikografisch noch vor dem allerersten Eintrag der Tabelle liegt
-            cutterErgebnis = cutterList.length > 0 ? cutterList[0].kuerzel.charAt(0).toUpperCase() + cutterList[0].nummer : "Kein Kürzel";
+            cutterErgebnis = "Kein Kürzel";
           }
         }
         
