@@ -150,7 +150,7 @@
 
         let found = null;
         
-        // 1. Exakte Suche nach den Begriffen
+        // 1. Exakte Suche in der JSON
         found = cutterList.find(e => e.kuerzel === suchbegriff1);
         if (!found && suchbegriff2) {
           found = cutterList.find(e => e.kuerzel === suchbegriff2);
@@ -161,24 +161,25 @@
 
         let cutterErgebnis = "";
         if (found) {
-          // Bei exaktem Treffer: Nimm den Anfangsbuchstaben des JSON-Kürzels + Nummer
+          // Exakter Treffer: Buchstabe des Eintrags + Nummer
           cutterErgebnis = found.kuerzel.charAt(0).toUpperCase() + found.nummer;
         } else {
-          // 2. Intervall-Suche: Finde den *letzten* Eintrag in der Tabelle, der kleiner ist als der Suchbegriff
+          // 2. Tabellen-Intervall-Suche über die GESAMTE Liste:
+          // Finde den größten Tabellen-Eintrag, der alphabetisch kleiner oder gleich dem Suchbegriff ist.
           let bestEntry = null;
           for (let entry of cutterList) {
-            if (entry.kuerzel && entry.kuerzel < suchbegriff1) {
-              bestEntry = entry; // Merken, solange er kleiner ist
+            if (entry.kuerzel && entry.kuerzel <= suchbegriff1) {
+              bestEntry = entry;
             } else {
-              break; // Sobald ein Tabellen-Eintrag größer oder gleich ist, stoppen wir
+              break; // Da die JSON sortiert ist, können wir abbrechen, sobald ein Kürzel größer wird
             }
           }
           
           if (bestEntry) {
-            // Hier passiert die Magie: Wir nehmen den Buchstaben des *gefundenen* Vorgängers (z.B. 'dz' -> 'D') + Nummer ('999')
+            // Wir verwenden den Anfangsbuchstaben des *gefundenen* Tabelleneintrags (z.B. "quo" -> 'Q') + Nummer
             cutterErgebnis = bestEntry.kuerzel.charAt(0).toUpperCase() + bestEntry.nummer;
           } else {
-            // Falls der Name lexikografisch noch vor dem allerersten Eintrag der Tabelle liegt
+            // Fallstrick, falls der Name vor dem allerersten Eintrag der Tabelle liegt
             cutterErgebnis = cutterList.length > 0 ? cutterList[0].kuerzel.charAt(0).toUpperCase() + cutterList[0].nummer : "Kein Kürzel";
           }
         }
@@ -218,7 +219,7 @@
       document.getElementById("cutterCopyBlock").style.display = "none";
     }
 
-    document.addEventListener("keydown", function (event) {
+    function document.addEventListener("keydown", function (event) {
       if (event.ctrlKey && event.key === "Backspace") {
         event.preventDefault();
         clearAll();
