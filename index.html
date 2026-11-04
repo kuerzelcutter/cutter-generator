@@ -162,14 +162,23 @@
         if (found) {
           cutterErgebnis = nachnameClean.charAt(0).toUpperCase() + found.nummer;
         } else {
-          // Korrigierte Fallback-Suche mit sauberem Stopp-Mechanismus
+          // Präzise Fallback-Suche strikt innerhalb desselben Anfangsbuchstabens
+          const startBuchstabe = nachnameClean.charAt(0);
           let bestEntry = null;
+          
           for (let entry of cutterList) {
-            if (entry.kuerzel && entry.kuerzel < suchbegriff1) {
-              bestEntry = entry;
-            } else {
-              break; // Stoppen, sobald das Kürzel größer oder gleich dem Suchbegriff ist
+            if (entry.kuerzel && entry.kuerzel.startsWith(startBuchstabe)) {
+              if (entry.kuerzel <= suchbegriff1) {
+                bestEntry = entry;
+              } else {
+                break; // Innerhalb des Buchstabens stoppen, sobald es größer wird
+              }
             }
+          }
+          
+          // Falls kein kleinerer Wert im selben Buchstaben existiert, den ersten des Buchstaben nehmen
+          if (!bestEntry) {
+            bestEntry = cutterList.find(entry => entry.kuerzel && entry.kuerzel.startsWith(startBuchstabe));
           }
           
           if (bestEntry) {
