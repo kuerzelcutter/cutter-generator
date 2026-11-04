@@ -160,31 +160,27 @@
 
         let cutterErgebnis = "";
         if (found) {
-          cutterErgebnis = nachnameClean.charAt(0).toUpperCase() + found.nummer;
+          // Exakter Treffer: Nimm den Buchstaben des JSON-Kürzels
+          cutterErgebnis = found.kuerzel.charAt(0).toUpperCase() + found.nummer;
         } else {
-          // Präzise Fallback-Suche strikt innerhalb desselben Anfangsbuchstabens
-          const startBuchstabe = nachnameClean.charAt(0);
+          // Fallback-Suche: Finde den größten Eintrag in der gesamten Liste, der <= dem Suchbegriff ist
           let bestEntry = null;
-          
           for (let entry of cutterList) {
-            if (entry.kuerzel && entry.kuerzel.startsWith(startBuchstabe)) {
-              if (entry.kuerzel <= suchbegriff1) {
+            if (entry.kuerzel && entry.kuerzel <= suchbegriff1) {
+              if (!bestEntry || entry.kuerzel > bestEntry.kuerzel) {
                 bestEntry = entry;
-              } else {
-                break; // Innerhalb des Buchstabens stoppen, sobald es größer wird
               }
+            } else {
+              break; // Stoppen, sobald das JSON-Kürzel größer als der Suchbegriff wird
             }
           }
           
-          // Falls kein kleinerer Wert im selben Buchstaben existiert, den ersten des Buchstaben nehmen
-          if (!bestEntry) {
-            bestEntry = cutterList.find(entry => entry.kuerzel && entry.kuerzel.startsWith(startBuchstabe));
-          }
-          
           if (bestEntry) {
-            cutterErgebnis = nachnameClean.charAt(0).toUpperCase() + bestEntry.nummer;
+            // Nimm den korrekten Anfangsbuchstaben des gefundenen Tabelleneintrags (z.B. 'q' aus 'quo') + Nummer
+            cutterErgebnis = bestEntry.kuerzel.charAt(0).toUpperCase() + bestEntry.nummer;
           } else {
-            cutterErgebnis = "Kein Kürzel";
+            // Falls der Name lexikografisch noch vor dem allerersten Eintrag der Tabelle liegt
+            cutterErgebnis = cutterList.length > 0 ? cutterList[0].kuerzel.charAt(0).toUpperCase() + cutterList[0].nummer : "Kein Kürzel";
           }
         }
         
