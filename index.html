@@ -165,10 +165,12 @@
         if (found) {
           cutterErgebnis = found.kuerzel.charAt(0).toUpperCase() + found.nummer;
         } else {
-          // 2. Tabellen-Intervall-Suche über die GESAMTE Liste
+          // 2. Tabellen-Intervall-Suche über die GESAMTE Liste (nutzt den spezifischsten Suchbegriff)
+          let targetKey = suchbegriff3 || suchbegriff2 || suchbegriff1;
           let bestEntry = null;
+          
           for (let entry of cutterList) {
-            if (entry.kuerzel && entry.kuerzel.trim().toLowerCase() <= suchbegriff1) {
+            if (entry.kuerzel && entry.kuerzel.trim().toLowerCase() <= targetKey) {
               bestEntry = entry;
             } else {
               break; 
@@ -182,7 +184,7 @@
           }
         }
         
-        console.log(`"${line}" → "${nachnameClean}" → "${suchbegriff1}" → ${cutterErgebnis}`);
+        console.log(`"${line}" → Suchbegriff: "${suchbegriff3}" → Ergebnis: ${cutterErgebnis}`);
         
         resultRows.push(`<tr><td>${line}</td><td><strong>${cutterErgebnis}</strong></td></tr>`);
         cutterErgebnisse.push(cutterErgebnis);
