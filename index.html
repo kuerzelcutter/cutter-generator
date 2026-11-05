@@ -150,15 +150,15 @@
 
         let found = null;
         
-        // 1. Exakte Suche (vom Speziellsten zum Allgemeinen)
+        // 1. Exakte Suche (vom Speziellsten zum Allgemeinen, robust mit .trim())
         if (suchbegriff3) {
-          found = cutterList.find(e => e.kuerzel === suchbegriff3);
+          found = cutterList.find(e => e.kuerzel && e.kuerzel.trim().toLowerCase() === suchbegriff3);
         }
         if (!found && suchbegriff2) {
-          found = cutterList.find(e => e.kuerzel === suchbegriff2);
+          found = cutterList.find(e => e.kuerzel && e.kuerzel.trim().toLowerCase() === suchbegriff2);
         }
         if (!found) {
-          found = cutterList.find(e => e.kuerzel === suchbegriff1);
+          found = cutterList.find(e => e.kuerzel && e.kuerzel.trim().toLowerCase() === suchbegriff1);
         }
 
         let cutterErgebnis = "";
@@ -168,7 +168,7 @@
           // 2. Tabellen-Intervall-Suche über die GESAMTE Liste
           let bestEntry = null;
           for (let entry of cutterList) {
-            if (entry.kuerzel && entry.kuerzel <= suchbegriff1) {
+            if (entry.kuerzel && entry.kuerzel.trim().toLowerCase() <= suchbegriff1) {
               bestEntry = entry;
             } else {
               break; 
