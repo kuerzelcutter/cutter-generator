@@ -138,8 +138,8 @@
         const vorname = parts.length > 1 ? parts.slice(1).join(" ") : "";
         
         const nachnameClean = removeDiacritics(replaceUmlauts(nachname))
-                               .replace(/[^a-zA-Z]/g, "")
-                               .toLowerCase();
+                            .replace(/[^a-zA-Z]/g, "")
+                            .toLowerCase();
         
         const vornameInit = vorname ? 
           removeDiacritics(replaceUmlauts(vorname)).toLowerCase().charAt(0) : "";
@@ -150,13 +150,15 @@
 
         let found = null;
         
-        // 1. Exakte Suche in der JSON
-        found = cutterList.find(e => e.kuerzel === suchbegriff1);
+        // 1. Exakte Suche (vom Speziellsten zum Allgemeinen)
+        if (suchbegriff3) {
+          found = cutterList.find(e => e.kuerzel === suchbegriff3);
+        }
         if (!found && suchbegriff2) {
           found = cutterList.find(e => e.kuerzel === suchbegriff2);
         }
-        if (!found && suchbegriff3) {
-          found = cutterList.find(e => e.kuerzel === suchbegriff3);
+        if (!found) {
+          found = cutterList.find(e => e.kuerzel === suchbegriff1);
         }
 
         let cutterErgebnis = "";
@@ -215,7 +217,6 @@
       document.getElementById("cutterCopyBlock").style.display = "none";
     }
 
-    // Korrigierter EventListener für Strg + Backspace
     document.addEventListener("keydown", function (event) {
       if (event.ctrlKey && event.key === "Backspace") {
         event.preventDefault();
