@@ -111,6 +111,11 @@
       return str.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     }
 
+    // Hilfsfunktion: Entfernt alle Sonderzeichen (Kommas, Punkte, Leerzeichen) für einen sicheren Vergleich
+    function normalizeKey(str) {
+      return str ? str.toLowerCase().replace(/[^a-z]/g, "") : "";
+    }
+
     function generateCutterList() {
       const input = document.getElementById("namesInput").value.trim();
       const outputDiv = document.getElementById("results");
@@ -150,29 +155,34 @@
 
         let found = null;
         
-        // 1. Exakte Suche (vom Speziellsten zum Allgemeinen, robust mit .trim())
-        if (suchbegriff3) {
-          found = cutterList.find(e => e.kuerzel && e.kuerzel.trim().toLowerCase() === suchbegriff3);
+        let cleanS3 = normalizeKey(suchbegriff3);
+        let cleanS2 = normalizeKey(suchbegriff2);
+        let cleanS1 = normalizeKey(suchbegriff1);
+
+        // 1. Exakte Suche (ignoriert ob im JSON Kommas/Punkte stehen)
+        if (cleanS3) {
+          found = cutterList.find(e => normalizeKey(e.kuerzel) === cleanS3);
         }
-        if (!found && suchbegriff2) {
-          found = cutterList.find(e => e.kuerzel && e.kuerzel.trim().toLowerCase() === suchbegriff2);
+        if (!found && cleanS2) {
+          found = cutterList.find(e => normalizeKey(e.kuerzel) === cleanS2);
         }
         if (!found) {
-          found = cutterList.find(e => e.kuerzel && e.kuerzel.trim().toLowerCase() === suchbegriff1);
+          found = cutterList.find(e => normalizeKey(e.kuerzel) === cleanS1);
         }
 
         let cutterErgebnis = "";
         if (found) {
           cutterErgebnis = found.kuerzel.charAt(0).toUpperCase() + found.nummer;
         } else {
-          // 2. Tabellen-Intervall-Suche über die GESAMTE Liste (nutzt den spezifischsten Suchbegriff)
-          let targetKey = suchbegriff3 || suchbegriff2 || suchbegriff1;
+          // 2. Intervall-Suche als Fallback (nutzt ebenfalls die normalisierten Schlüssel)
+          let targetKey = cleanS3 || cleanS2 || cleanS1;
           let bestEntry = null;
           
           for (let entry of cutterList) {
-            if (entry.kuerzel && entry.kuerzel.trim().toLowerCase() <= targetKey) {
+            let entryClean = normalizeKey(entry.kuerzel);
+            if (entryClean && entryClean <= targetKey) {
               bestEntry = entry;
-            } else {
+            } else if (entryClean && entryClean > targetKey) {
               break; 
             }
           }
@@ -184,7 +194,7 @@
           }
         }
         
-        console.log(`"${line}" → Suchbegriff: "${suchbegriff3}" → Ergebnis: ${cutterErgebnis}`);
+        console.log(`"${line}" → Ergebnis: ${cutterErgebnis}`);
         
         resultRows.push(`<tr><td>${line}</td><td><strong>${cutterErgebnis}</strong></td></tr>`);
         cutterErgebnisse.push(cutterErgebnis);
