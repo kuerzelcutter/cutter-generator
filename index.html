@@ -38,7 +38,7 @@
             <button type="button" class="btn btn-outline-secondary btn-sm" id="clearBtn" onclick="clearAll()">Alles löschen</button>
           </div>
         </form>
-        
+
         <div class="row g-4">
           <div class="col-lg-7 col-md-12">
             <div id="results"></div>
@@ -99,9 +99,9 @@
         '\u00E5': 'aa', '\u00C5': 'Aa',
         '\u00E6': 'ae', '\u00C6': 'Ae'
       };
-      
+
       let result = text;
-      for (let [key, value] of Object.entries(mapping)) {
+      for (const [key, value] of Object.entries(mapping)) {
         result = result.replace(new RegExp(key, 'g'), value);
       }
       return result;
@@ -111,9 +111,10 @@
       return str.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     }
 
-    // Hilfsfunktion: Entfernt alle Sonderzeichen (Kommas, Punkte, Leerzeichen) für einen sicheren Vergleich
+    // Behält Kleinbuchstaben und Kommas bei, entfernt Punkte, Leerzeichen und sonstige Zeichen
     function normalizeKey(str) {
-      return str ? str.toLowerCase().replace(/[^a-z]/g, "") : "";
+      if (!str) return "";
+      return str.toLowerCase().replace(/[^a-z,]/g, "");
     }
 
     function generateCutterList() {
@@ -121,11 +122,11 @@
       const outputDiv = document.getElementById("results");
       const cutterArea = document.getElementById("cutterListArea");
       const copyBlock = document.getElementById("cutterCopyBlock");
-      
+
       outputDiv.innerHTML = "";
       cutterArea.value = "";
       copyBlock.style.display = "none";
-      
+
       if (!input) return;
       if (!cutterList.length) {
         outputDiv.innerHTML = '<div class="alert alert-warning">Cutter-Liste nicht geladen!</div>';
@@ -133,40 +134,41 @@
       }
 
       const lines = input.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
-      let resultRows = [];
-      let cutterErgebnisse = [];
+      const resultRows = [];
+      const cutterErgebnisse = [];
 
       for (const line of lines) {
         const cleanLine = line.replace(/^!+/, "").trim();
-        const parts = cleanLine.split(/\s+/);
-        const nachname = parts[0];
+        const parts = cleanLine.split(/[\s,]+/).filter(Boolean);
+        const nachname = parts[0] || "";
         const vorname = parts.length > 1 ? parts.slice(1).join(" ") : "";
-        
+
         const nachnameClean = removeDiacritics(replaceUmlauts(nachname))
-                            .replace(/[^a-zA-Z]/g, "")
-                            .toLowerCase();
-        
-        const vornameInit = vorname ? 
-          removeDiacritics(replaceUmlauts(vorname)).toLowerCase().charAt(0) : "";
-        
-        let suchbegriff1 = nachnameClean;
-        let suchbegriff2 = vornameInit ? nachnameClean + "," : "";
-        let suchbegriff3 = vornameInit ? nachnameClean + "," + vornameInit + "." : "";
+          .replace(/[^a-zA-Z]/g, "")
+          .toLowerCase();
+
+        const vornameInit = vorname
+          ? removeDiacritics(replaceUmlauts(vorname)).toLowerCase().charAt(0)
+          : "";
+
+        const suchbegriff1 = nachnameClean;
+        const suchbegriff2 = vornameInit ? nachnameClean + "," : "";
+        const suchbegriff3 = vornameInit ? nachnameClean + "," + vornameInit + "." : "";
+
+        const cleanS3 = normalizeKey(suchbegriff3);
+        const cleanS2 = normalizeKey(suchbegriff2);
+        const cleanS1 = normalizeKey(suchbegriff1);
 
         let found = null;
-        
-        let cleanS3 = normalizeKey(suchbegriff3);
-        let cleanS2 = normalizeKey(suchbegriff2);
-        let cleanS1 = normalizeKey(suchbegriff1);
 
-        // 1. Exakte Suche (ignoriert ob im JSON Kommas/Punkte stehen)
+        // 1. Exakte Suche
         if (cleanS3) {
           found = cutterList.find(e => normalizeKey(e.kuerzel) === cleanS3);
         }
         if (!found && cleanS2) {
           found = cutterList.find(e => normalizeKey(e.kuerzel) === cleanS2);
         }
-        if (!found) {
+        if (!found && cleanS1) {
           found = cutterList.find(e => normalizeKey(e.kuerzel) === cleanS1);
         }
 
@@ -174,28 +176,30 @@
         if (found) {
           cutterErgebnis = found.kuerzel.charAt(0).toUpperCase() + found.nummer;
         } else {
-          // 2. Intervall-Suche als Fallback (nutzt ebenfalls die normalisierten Schlüssel)
-          let targetKey = cleanS3 || cleanS2 || cleanS1;
+          // 2. Intervall-Suche als Fallback
+          const targetKey = cleanS3 || cleanS2 || cleanS1;
           let bestEntry = null;
-          
-          for (let entry of cutterList) {
-            let entryClean = normalizeKey(entry.kuerzel);
+
+          for (const entry of cutterList) {
+            const entryClean = normalizeKey(entry.kuerzel);
             if (entryClean && entryClean <= targetKey) {
               bestEntry = entry;
             } else if (entryClean && entryClean > targetKey) {
-              break; 
+              break;
             }
           }
-          
+
           if (bestEntry) {
             cutterErgebnis = bestEntry.kuerzel.charAt(0).toUpperCase() + bestEntry.nummer;
           } else {
-            cutterErgebnis = cutterList.length > 0 ? cutterList[0].kuerzel.charAt(0).toUpperCase() + cutterList[0].nummer : "Kein Kürzel";
+            cutterErgebnis = cutterList.length > 0
+              ? cutterList[0].kuerzel.charAt(0).toUpperCase() + cutterList[0].nummer
+              : "Kein Kürzel";
           }
         }
-        
+
         console.log(`"${line}" → Ergebnis: ${cutterErgebnis}`);
-        
+
         resultRows.push(`<tr><td>${line}</td><td><strong>${cutterErgebnis}</strong></td></tr>`);
         cutterErgebnisse.push(cutterErgebnis);
       }
@@ -214,12 +218,19 @@
       copyBlock.style.display = "block";
     }
 
-    function copyCutterList() {
+    async function copyCutterList() {
       const cutterArea = document.getElementById("cutterListArea");
-      cutterArea.select();
-      document.execCommand("copy");
-      document.getElementById("copyStatus").textContent = "Kopiert!";
-      setTimeout(() => { document.getElementById("copyStatus").textContent = ""; }, 1200);
+      const statusEl = document.getElementById("copyStatus");
+
+      try {
+        await navigator.clipboard.writeText(cutterArea.value);
+      } catch {
+        cutterArea.select();
+        document.execCommand("copy");
+      }
+
+      statusEl.textContent = "Kopiert!";
+      setTimeout(() => { statusEl.textContent = ""; }, 1200);
     }
 
     function clearAll() {
