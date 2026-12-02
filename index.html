@@ -151,23 +151,38 @@
           ? removeDiacritics(replaceUmlauts(vorname)).toLowerCase().charAt(0)
           : "";
 
-        const suchbegriff1 = nachnameClean;
-        const suchbegriff2 = vornameInit ? nachnameClean + "," : "";
-        const suchbegriff3 = vornameInit ? nachnameClean + "," + vornameInit + "." : "";
-
-        const cleanS3 = normalizeKey(suchbegriff3);
-        const cleanS2 = normalizeKey(suchbegriff2);
-        const cleanS1 = normalizeKey(suchbegriff1);
+        const cleanS3 = vornameInit ? normalizeKey(nachnameClean + "," + vornameInit + ".") : "";
+        const cleanS1 = normalizeKey(nachnameClean);
 
         let found = null;
 
-        // 1. Exakte Suche
+        // 1. Exakte Suche nach Nachname + Initiale (z.B. weber,g)
         if (cleanS3) {
           found = cutterList.find(e => normalizeKey(e.kuerzel) === cleanS3);
         }
-        if (!found && cleanS2) {
-          found = cutterList.find(e => normalizeKey(e.kuerzel) === cleanS2);
+
+        // 2. Bei vorhandenem Vornamen ohne exakten Treffer: besten Eintrag im gleichen Nachnamen-Block suchen
+        if (!found && vornameInit && cleanS1) {
+          const surnameEntries = cutterList.filter(e => {
+            const k = normalizeKey(e.kuerzel);
+            return k === cleanS1 || k.startsWith(cleanS1 + ",");
+          });
+
+          let candidate = null;
+          for (const e of surnameEntries) {
+            const k = normalizeKey(e.kuerzel);
+            if (k <= cleanS3) {
+              candidate = e;
+            } else {
+              break;
+            }
+          }
+          if (candidate) {
+            found = candidate;
+          }
         }
+
+        // 3. Exakte Suche nach Nachname
         if (!found && cleanS1) {
           found = cutterList.find(e => normalizeKey(e.kuerzel) === cleanS1);
         }
@@ -176,8 +191,8 @@
         if (found) {
           cutterErgebnis = found.kuerzel.charAt(0).toUpperCase() + found.nummer;
         } else {
-          // 2. Intervall-Suche als Fallback
-          const targetKey = cleanS3 || cleanS2 || cleanS1;
+          // 4. Allgemeine Intervall-Suche als Fallback
+          const targetKey = cleanS3 || cleanS1;
           let bestEntry = null;
 
           for (const entry of cutterList) {
